@@ -15,10 +15,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/demo.gif" alt="Gift Genie 데모 — 관계·상황 프리셋과 예산 입력, 선물 3가지 추천 카드, 카드 플립" width="800">
+  <img src="docs/demo.gif" alt="Gift Genie 데모 — 관계·상황 프리셋과 예산 입력, AI 선물 추천 카드 3장" width="960">
 </p>
 
-<p align="center"><sub>관계·상황 프리셋 + 예산 슬라이더 → 추천 카드 3장 → 카드를 눌러 추천 이유와 전할 메시지 확인</sub></p>
+<p align="center"><sub>관계·상황 프리셋 + 예산 → AI 선물 추천 카드 3장(추천 이유·가격·전할 메시지)까지 (공개 데모 화면)</sub></p>
 
 ---
 
