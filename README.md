@@ -14,11 +14,9 @@
   <b>🌐 Live Demo →</b> <a href="https://gift-genie-gamma.vercel.app">gift-genie-gamma.vercel.app</a>
 </p>
 
-<p align="center">
-  <img src="docs/demo.gif" alt="Gift Genie 데모 — 관계·상황·예산 선택, 추천 카드 3장, 카드 상세와 메시지 복사" width="960">
-</p>
+https://github.com/user-attachments/assets/31cdec2f-dbd2-4f9c-9d98-383c951b094a
 
-<p align="center"><sub>1/3 관계·상황·예산 선택 → 2/3 추천 카드 3장 → 3/3 카드 플립으로 추천 이유·가격·전할 메시지 확인 (공개 데모 화면 · 약 28초 · 1012×569)</sub></p>
+<p align="center"><sub>1/3 관계·상황·예산 선택 → 2/3 추천 카드 3장 → 3/3 카드 플립으로 추천 이유·가격·전할 메시지 확인 (공개 데모 화면 · 약 28초 · 1280×720)</sub></p>
 
 ---
 
