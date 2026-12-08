@@ -16,6 +16,7 @@ interface FormData {
 
 interface GiftInputFormProps {
   onBack: () => void;
+  publicDemo?: boolean;
 }
 
 const TARGET_PRESETS = [
@@ -37,7 +38,7 @@ const SITUATION_PRESETS = [
   { label: "💝 감사", value: "감사의 마음" },
 ];
 
-export default function GiftInputForm({ onBack }: GiftInputFormProps) {
+export default function GiftInputForm({ onBack, publicDemo = false }: GiftInputFormProps) {
   const MIN_BUDGET = Number(process.env.NEXT_PUBLIC_MIN_BUDGET) || 5000;
   const MAX_BUDGET = Number(process.env.NEXT_PUBLIC_MAX_BUDGET) || 300000;
   const DEFAULT_BUDGET = 50000;
@@ -50,11 +51,14 @@ export default function GiftInputForm({ onBack }: GiftInputFormProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [showResults, setShowResults] = useState(false);
   const [recommendations, setRecommendations] = useState<any[]>([]);
+  const [isFallback, setIsFallback] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const fetchRecommendations = async (data: FormData) => {
     setIsLoading(true);
     setError(null);
+    setNotice(null);
 
     try {
       const response = await fetch("/api/recommend", {
@@ -70,6 +74,8 @@ export default function GiftInputForm({ onBack }: GiftInputFormProps) {
 
       const result = await response.json();
       setRecommendations(result.recommendations);
+      setIsFallback(Boolean(result.fallback));
+      setNotice(typeof result.message === 'string' ? result.message : null);
       setShowResults(true);
     } catch (err) {
       console.error("Error fetching recommendations:", err);
@@ -88,6 +94,8 @@ export default function GiftInputForm({ onBack }: GiftInputFormProps) {
   const handleRetry = () => {
     setShowResults(false);
     setRecommendations([]);
+    setIsFallback(false);
+    setNotice(null);
     fetchRecommendations(formData);
   };
 
@@ -103,11 +111,15 @@ export default function GiftInputForm({ onBack }: GiftInputFormProps) {
       <GiftResults
         formData={formData}
         recommendations={recommendations}
+        fallback={isFallback}
+        notice={notice}
         onBack={() => setShowResults(false)}
         onRetry={handleRetry}
         onReset={() => {
           setShowResults(false);
           setRecommendations([]);
+          setIsFallback(false);
+          setNotice(null);
           setFormData({ target: "", situation: "", budget: DEFAULT_BUDGET });
           onBack();
         }}
@@ -263,7 +275,7 @@ export default function GiftInputForm({ onBack }: GiftInputFormProps) {
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
-        <AiAccessPanel />
+        <AiAccessPanel hidden={publicDemo} />
         {/* Target */}
         <div className="space-y-2.5">
           <label className="flex items-center gap-2 text-sm font-medium text-white/70">
@@ -382,6 +394,13 @@ export default function GiftInputForm({ onBack }: GiftInputFormProps) {
             AI 선물 추천 받기
           </span>
         </motion.button>
+
+        {publicDemo && (
+          <p className="text-[10px] text-white/20 leading-relaxed text-center">
+            공개 데모예요. 무료 AI를 쓰기 때문에 입력한 내용이 모델 개선에 쓰일 수 있으니
+            이름·연락처 같은 개인정보는 넣지 마세요.
+          </p>
+        )}
       </form>
     </motion.div>
   );

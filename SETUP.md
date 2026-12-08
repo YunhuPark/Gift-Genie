@@ -13,9 +13,8 @@
    - API Key 복사
 
 3. **무료 티어 한도**:
-   - **60 requests/minute** (분당 60회 요청)
-   - **1,500 requests/day** (일일 1,500회 요청)
-   - 초기 서비스 운영에 충분
+   - 모델·계정·지역별로 다르므로 [Google AI Studio](https://aistudio.google.com/apikey) 콘솔에서 현재 한도를 확인하세요 (모델마다 분당/분일 요청 수가 달라집니다)
+   - 한도를 넘기면 429가 돌아오고 이 앱은 자동으로 기본 추천으로 전환됩니다
 
 ### Step 2: 환경 변수 설정
 
@@ -26,6 +25,9 @@ cd gift-genie
 **.env.local 파일 편집**:
 \`\`\`env
 GEMINI_API_KEY=여기에_발급받은_API_키_붙여넣기
+
+# 공개 데모: 방문자가 이용 코드 없이 AI 추천 (IP당 분당 3회·일 20회)
+PUBLIC_DEMO=true
 
 # 예산 범위 (선택사항)
 NEXT_PUBLIC_MIN_BUDGET=5000
@@ -71,6 +73,7 @@ npm run dev
 ### 2. 무료 한도 관리
 - 개발 중에는 충분하지만 프로덕션 전 모니터링 필수
 - 한도 초과 시 fallback 추천 자동 제공
+- 공개 데모는 내장 IP 제한(분당 3회·일 20회)이 먼저 걸리므로 그 위에서만 무료 한도를 소화합니다
 
 ### 3. CORS 이슈
 - API는 서버 사이드에서만 호출 (클라이언트 노출 방지)
@@ -93,6 +96,7 @@ git push origin main
 2. "Import Project" → GitHub 저장소 선택
 3. Environment Variables 추가:
    - \`GEMINI_API_KEY\`
+   - \`PUBLIC_DEMO\` (=true 면 방문자에게 AI 추천 개방)
    - \`NEXT_PUBLIC_MIN_BUDGET\`
    - \`NEXT_PUBLIC_MAX_BUDGET\`
 4. Deploy 클릭
@@ -123,7 +127,8 @@ npm run lint
 - API 변경 시 브라우저 수동 새로고침 권장
 
 ### 로컬 테스트
-- \`/test\` 페이지로 Next.js 작동 확인
+- 메인 페이지에서 입력 → 결과까지 한 번 돌려보기
+- API만 확인: \`curl -X POST localhost:3000/api/recommend -H 'content-type: application/json' -d '{"target":"친구","situation":"생일 축하","budget":50000}'\`
 - 브라우저 개발자 도구 Console 탭 확인
 
 ---

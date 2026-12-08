@@ -6,7 +6,7 @@
 <p align="center">
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16.1-black?logo=next.js" alt="Next.js" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white" alt="TypeScript" /></a>
-  <a href="https://ai.google.dev/"><img src="https://img.shields.io/badge/Gemini-2.5_Flash-F4B400?logo=google&logoColor=white" alt="Gemini" /></a>
+  <a href="https://ai.google.dev/"><img src="https://img.shields.io/badge/Gemini-3.5_Flash--Lite-F4B400?logo=google&logoColor=white" alt="Gemini" /></a>
   <a href="https://vercel.com/"><img src="https://img.shields.io/badge/Deployed-Vercel-000?logo=vercel" alt="Vercel" /></a>
 </p>
 
@@ -24,7 +24,7 @@ https://github.com/user-attachments/assets/31cdec2f-dbd2-4f9c-9d98-383c951b094a
 
 | 기능 | 설명 |
 |------|------|
-| 🤖 **AI 맞춤 추천** | Gemini 2.5 Flash가 대상·상황·예산을 분석하여 선물 3가지 추천 |
+| 🤖 **AI 맞춤 추천** | Gemini 3.5 Flash-Lite가 대상·상황·예산을 분석하여 선물 3가지 추천 |
 | 🎯 **프리셋 선택** | 관계 7종 + 상황 6종 버튼으로 원클릭 입력 |
 | 🔄 **재추천** | 마음에 안 들면 같은 조건으로 즉시 다시 추천 |
 | 💌 **카드 메시지** | AI가 생성한 감성 메시지 — 클립보드 복사 지원 |
@@ -50,6 +50,9 @@ npm install
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key_here
+
+# 공개 데모 모드 — 방문자가 이용 코드 없이 바로 AI 추천을 받습니다 (IP당 분당 3회·일 20회)
+PUBLIC_DEMO=true
 
 # 예산 범위 (선택)
 NEXT_PUBLIC_MIN_BUDGET=5000
@@ -91,7 +94,7 @@ npm start            # 프로덕션 서버
 | **Framework** | Next.js 16.1 (App Router) |
 | **Language** | TypeScript 5.9 |
 | **Styling** | Tailwind CSS v4 |
-| **AI** | Google Gemini 2.5 Flash (자동 폴백 체인) |
+| **AI** | Google Gemini 3.5 Flash-Lite (자동 폴백 체인) |
 | **Animation** | Framer Motion |
 | **Icons** | Lucide React |
 | **Deployment** | Vercel |
@@ -101,8 +104,10 @@ npm start            # 프로덕션 서버
 API 할당량 초과 시 자동으로 다음 모델을 시도합니다:
 
 ```
-gemini-2.5-flash → gemini-2.0-flash-lite → gemini-2.0-flash
+gemini-3.5-flash-lite → gemini-2.5-flash-lite
 ```
+
+> `gemini-2.0-*`는 2026-06-01에 종료되어 목록에서 제거했습니다.
 
 ---
 
@@ -169,7 +174,8 @@ gift-genie/
 | 흰 화면 | `Ctrl + Shift + R` 강력 새로고침 또는 `.next` 폴더 삭제 후 재시작 |
 | API 에러 | `.env.local`에 `GEMINI_API_KEY` 확인 → [quota 확인](https://aistudio.google.com/apikey) |
 | 포트 충돌 | `npx kill-port 3000` 후 재시작 |
-| 같은 추천 반복 | API 할당량 초과 → 폴백 모드. 24시간 후 자동 리셋 |
+| 기본 추천만 나옴 | AI 호출이 꺼졌거나 한도에 걸린 상태입니다. 결과 상단 배너와 서버 로그를 확인하세요 |
+| "잠시 후 다시 시도" | 공개 데모 IP 한도(분당 3회)입니다. 잠시 기다리거나 다른 네트워크에서 시도하세요 |
 
 ---
 
@@ -182,6 +188,7 @@ npx vercel --prod
 ```
 
 > ⚠️ Vercel 대시보드에서 `GEMINI_API_KEY` 환경변수가 설정되어 있어야 합니다.
+> 공개 데모로 운영하려면 `PUBLIC_DEMO=true`도 함께 설정하고 재배포하세요.
 
 ---
 
@@ -199,4 +206,4 @@ MIT — 개인 및 상업적 사용 가능
 
 ## Paid AI access and budgets
 
-See [server-only operator access and shared Redis budget configuration](docs/PAID_AI.md) before enabling Gemini. The UI access code is kept only in page memory.
+See [server-only operator access, public demo mode and shared Redis budget configuration](docs/PAID_AI.md) before enabling Gemini. With `PUBLIC_DEMO=true` visitors use the AI without an operator code under an IP throttle (3/minute, 20/day); otherwise the operator code is required and is kept only in page memory.

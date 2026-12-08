@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Gift, Home, Sparkles } from "lucide-react";
+import { Gift, Home } from "lucide-react";
 
 interface NavHeaderProps {
     showHome?: boolean;
@@ -49,10 +49,6 @@ export default function NavHeader({ showHome = false, onHome }: NavHeaderProps) 
                                 <span className="hidden sm:inline">홈으로</span>
                             </motion.button>
                         )}
-                        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                            <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                            <span className="text-xs text-emerald-400/80">AI 준비</span>
-                        </div>
                     </div>
                 </div>
             </div>

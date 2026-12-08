@@ -2,8 +2,10 @@
 import { useState } from 'react';
 import { setAiAccessToken } from '../lib/ai-session';
 
-export function AiAccessPanel() {
+export function AiAccessPanel({ hidden = false }: { hidden?: boolean }) {
   const [token, setToken] = useState('');
+  // Public demo visitors call the API without an operator code, so the panel stays hidden.
+  if (hidden) return null;
   return <details className="p-3 rounded-xl border text-sm">
     <summary>AI 이용 권한</summary>
     <label className="block mt-2">운영자에게 받은 이용 코드
