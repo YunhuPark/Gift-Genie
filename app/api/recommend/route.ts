@@ -1,4 +1,4 @@
-import { acquirePaidAi, readPaidJson, PaidAiError } from '../../../lib/paid-ai';
+import { acquirePaidAi, readPaidJson, PaidAiError, isPublicDemo } from '../../../lib/paid-ai';
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -21,21 +21,42 @@ interface GiftRecommendation {
 // Initialize Gemini AI
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
-// Models to try in order (fallback chain)
+// Models to try in order (fallback chain). gemini-2.0-* was shut down on 2026-06-01.
 const MODELS = [
-  "gemini-2.5-flash",
-  "gemini-2.0-flash-lite",
-  "gemini-2.0-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-2.5-flash-lite",
 ];
 
+// The function must answer inside maxDuration; each attempt is capped and the chain
+// stops before the platform limit so the deterministic fallback can still be returned.
+const ATTEMPT_TIMEOUT_MS = 12000;
+const CHAIN_DEADLINE_MS = 25000;
+
+// Keep the route inside the Vercel function limit (Hobby/Pro default is lower).
+export const maxDuration = 30;
+
+// Korean object particle that matches the last syllable's final consonant.
+function withObjectParticle(situation: string): string {
+  const word = situation.trim();
+  if (!word) return situation;
+  const code = word.charCodeAt(word.length - 1);
+  if (code < 0xac00 || code > 0xd7a3) return `${word}을(를)`;
+  return `${word}${(code - 0xac00) % 28 > 0 ? "을" : "를"}`;
+}
+
 async function tryGenerateWithModels(prompt: string): Promise<string> {
+  const started = Date.now();
   let lastError: Error | null = null;
 
   for (const modelName of MODELS) {
+    const remaining = CHAIN_DEADLINE_MS - (Date.now() - started);
+    if (remaining < 1000) break;
     try {
       console.log(`Trying model: ${modelName}`);
       const model = genAI.getGenerativeModel({ model: modelName, generationConfig: { maxOutputTokens: 2048 } });
-      const result = await model.generateContent(prompt, { timeout: 20000 });
+      const result = await model.generateContent(prompt, {
+        timeout: Math.min(ATTEMPT_TIMEOUT_MS, remaining),
+      });
       const response = await result.response;
       const text = response.text();
       console.log(`Success with model: ${modelName}`);
@@ -86,11 +107,10 @@ export async function POST(request: NextRequest) {
   // Check if API key exists
   if (!process.env.GEMINI_API_KEY || process.env.PAID_AI_ENABLED === 'false') {
     console.error("GEMINI_API_KEY is not configured");
-    const fallback = generateFallbackRecommendations(target, situation, budget);
     return NextResponse.json({
-      recommendations: fallback,
+      recommendations: generateFallbackRecommendations(target, situation, budget),
       fallback: true,
-      message: "API 키가 설정되지 않았습니다.",
+      message: "AI 추천이 준비 중이에요. 지금은 기본 추천을 보여드려요.",
     });
   }
 
@@ -127,8 +147,8 @@ export async function POST(request: NextRequest) {
 
 JSON만 출력하세요:`;
 
-    // Try multiple models with fallback
-    const release = await acquirePaidAi(request, MODELS.length);
+    // One paid attempt is reserved per user request, regardless of the model chain length.
+    const release = await acquirePaidAi(request, 1);
     let text: string;
     try { text = await tryGenerateWithModels(prompt); } finally { await release(); }
 
@@ -136,7 +156,7 @@ JSON만 출력하세요:`;
     let recommendations: GiftRecommendation[];
     try {
       // Extract JSON from markdown code blocks if present
-      const jsonMatch = text.match(/```json\n([\s\S]*?)\n```/) || text.match(/\[[\s\S]*\]/);
+      const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/) || text.match(/\[[\s\S]*\]/);
       const jsonText = jsonMatch ? (jsonMatch[1] || jsonMatch[0]) : text;
       recommendations = JSON.parse(jsonText);
 
@@ -155,11 +175,28 @@ JSON만 출력하세요:`;
     } catch (parseError) {
       console.error("Failed to parse AI response:", text);
       recommendations = generateFallbackRecommendations(target, situation, budget);
+      return NextResponse.json({
+        recommendations,
+        fallback: true,
+        message: "AI 응답을 읽지 못했어요. 기본 추천을 보여드려요.",
+      });
     }
 
     return NextResponse.json({ recommendations });
   } catch (error: any) {
-    if (error instanceof PaidAiError) return NextResponse.json({ error: error.message }, { status: error.status });
+    if (error instanceof PaidAiError) {
+      // A public visitor should still get a usable answer when the shared budget is
+      // exhausted or the paid path is misconfigured; the banner says it is a fallback.
+      if (isPublicDemo()) {
+        console.error("Public demo AI unavailable:", error.status, error.message);
+        return NextResponse.json({
+          recommendations: generateFallbackRecommendations(target, situation, budget),
+          fallback: true,
+          message: error.message,
+        });
+      }
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     console.error("API Error:", error.message?.substring(0, 200));
 
     const fallback = generateFallbackRecommendations(target, situation, budget);
@@ -196,7 +233,7 @@ function generateFallbackRecommendations(
       name: "수제 초콜릿 선물세트",
       reason: "고급스러운 패키지와 달콤한 맛으로 특별한 날을 더욱 빛내줍니다.",
       price: `₩${price2.toLocaleString()}`,
-      cardMessage: `${situation}을(를) 진심으로 축하드리며, 달콤한 하루 되세요 🍫`,
+      cardMessage: `${withObjectParticle(situation)} 진심으로 축하드리며, 달콤한 하루 되세요 🍫`,
       emoji: "🍫",
     },
     {

@@ -7,7 +7,7 @@ import GiftInputForm from "./GiftInputForm";
 import NavHeader from "./NavHeader";
 import { containerVariants, itemVariants } from "@/lib/motion-config";
 
-export default function GiftGenieHero() {
+export default function GiftGenieHero({ publicDemo = false }: { publicDemo?: boolean }) {
   const [showForm, setShowForm] = useState(false);
 
   return (
@@ -104,7 +104,7 @@ export default function GiftGenieHero() {
               transition={{ type: "spring", stiffness: 80, damping: 20 }}
               className="relative z-10 max-w-4xl w-full"
             >
-              <GiftInputForm onBack={() => setShowForm(false)} />
+              <GiftInputForm onBack={() => setShowForm(false)} publicDemo={publicDemo} />
             </motion.div>
           )}
         </AnimatePresence>

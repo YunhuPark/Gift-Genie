@@ -18,6 +18,46 @@ class BudgetTests(unittest.TestCase):
     def reserve(self, attempts=1, cap=100, now=1000000):
         self.counter += 1
         return self.redis.eval(SCRIPT, 3, *self.keys, now, f'lease-{self.counter}', attempts, cap)
+
+    # Public demo calls also pass the two per-visitor keys and their limits.
+    def public_reserve(self, now, ip='a', attempts=1, cap=100):
+        self.counter += 1
+        day = now // 86400000
+        keys = [f'day:{day}', f'minute:{now // 60000}', 'active', f'ip:{ip}:minute', f'ip:{ip}:day:{day}']
+        return self.redis.eval(SCRIPT, 5, *keys, now, f'lease-{self.counter}', attempts, cap, 3, 20)
+
+    def test_public_visitor_is_limited_to_three_a_minute_without_blocking_others(self):
+        now = 1000000
+        for _ in range(3):
+            self.redis.delete('active')
+            self.assertEqual(self.public_reserve(now), 1)
+        self.redis.delete('active')
+        self.assertEqual(self.public_reserve(now), 2)
+        self.redis.delete('active')
+        self.assertEqual(self.public_reserve(now, ip='b'), 1)
+        self.redis.delete('active')
+        self.redis.delete('ip:a:minute')
+        self.assertEqual(self.public_reserve(now + 60000), 1)
+
+    def test_public_visitor_day_limit_survives_minute_windows(self):
+        now = 1000000
+        accepted = []
+        for minute in range(7):
+            self.redis.delete('ip:a:minute')
+            for _ in range(3):
+                self.redis.delete('active')
+                accepted.append(self.public_reserve(now + minute * 60000))
+        self.assertEqual(accepted[:20], [1] * 20)
+        self.assertEqual(accepted[20], 3)
+        self.redis.delete('active')
+        self.assertEqual(self.public_reserve(now, ip='b'), 1)
+
+    def test_public_visitor_reservation_still_obeys_the_shared_daily_cap(self):
+        now = 1000000
+        self.redis.delete('active')
+        self.assertEqual(self.public_reserve(now, cap=1), 1)
+        self.redis.delete('active')
+        self.assertEqual(self.public_reserve(now, ip='b', cap=1), 0)
     def test_daily_worst_case_fallback_attempts_are_charged_before_work(self):
         self.assertEqual(self.reserve(3, 3), 1)
         self.redis.delete('active')

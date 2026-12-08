@@ -12,6 +12,7 @@ import {
   ShoppingBag,
   Copy,
   Check,
+  Info,
 } from "lucide-react";
 import { useState } from "react";
 import { containerVariants, cardVariants } from "@/lib/motion-config";
@@ -34,6 +35,8 @@ interface GiftRecommendation {
 interface GiftResultsProps {
   formData: FormData;
   recommendations: GiftRecommendation[];
+  fallback?: boolean;
+  notice?: string | null;
   onBack: () => void;
   onRetry: () => void;
   onReset: () => void;
@@ -42,6 +45,8 @@ interface GiftResultsProps {
 export default function GiftResults({
   formData,
   recommendations,
+  fallback = false,
+  notice = null,
   onBack,
   onRetry,
   onReset,
@@ -130,6 +135,26 @@ export default function GiftResults({
           </div>
         </div>
       </div>
+
+      {/* Fallback notice — never present deterministic picks as AI output */}
+      {fallback && (
+        <motion.div
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-5 px-4 py-3 rounded-2xl bg-amber-500/8 border border-amber-500/20 flex items-start gap-2.5"
+        >
+          <Info className="w-4 h-4 text-amber-400/70 mt-0.5 shrink-0" />
+          <div className="space-y-0.5">
+            <p className="text-sm text-amber-200/80 font-medium">
+              현재 기본 추천을 보여드리고 있어요
+            </p>
+            <p className="text-xs text-white/35 leading-relaxed">
+              {notice ||
+                "AI 추천이 잠시 쉬고 있어요. 아래 기본 추천을 참고하시고, 잠시 후 다시 추천을 눌러 주세요."}
+            </p>
+          </div>
+        </motion.div>
+      )}
 
       {/* Instruction */}
       <motion.p
@@ -321,8 +346,9 @@ export default function GiftResults({
           마음에 안 들면? 다시 추천받기
         </motion.button>
         <p className="text-[10px] text-white/10 leading-relaxed max-w-lg mx-auto">
-          ⓘ AI 기반 추천 결과로, 상품의 가격 및 재고는 실시간 정보와 다를 수
-          있습니다. 구매 전 상세 정보를 확인해주세요.
+          {fallback
+            ? "ⓘ AI가 아닌 기본 추천 결과예요. 상품의 가격 및 재고는 실시간 정보와 다를 수 있습니다. 구매 전 상세 정보를 확인해주세요."
+            : "ⓘ AI 기반 추천 결과로, 상품의 가격 및 재고는 실시간 정보와 다를 수 있습니다. 구매 전 상세 정보를 확인해주세요."}
         </p>
       </motion.div>
     </motion.div>

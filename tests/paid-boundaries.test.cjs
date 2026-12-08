@@ -27,7 +27,7 @@ test('absent or unavailable Redis fails closed and rejected reservations never r
  await assert.rejects(denied.acquirePaidAi(request({})), e=>e.status===429);
  assert.equal(calls,1);
 });
-test('provider success reserves worst case attempts first then releases only the concurrency lease', async () => {
+test('provider success reserves one paid attempt before work then releases only the concurrency lease', async () => {
  const commands=[]; let calls=0;
  class Provider {getGenerativeModel(){return {generateContent:async()=>{calls++;
  assert.equal(commands[0][0], 'EVAL');
@@ -37,7 +37,9 @@ test('provider success reserves worst case attempts first then releases only the
  const route=load(path.resolve(__dirname,'../app/api/recommend/route.ts'), env, Provider, transport);
  const response=await route.POST(request({target:'friend',situation:'birthday',budget:100}));
  assert.equal(response.status,200); assert.equal(calls,1);
- assert.equal(commands[0][8],3); assert.equal(commands[0][9],3);
+ assert.equal(commands[0][2],3); // operator mode passes only the three shared keys
+ assert.equal(commands[0][8],1); // one attempt charged per request, not three
+ assert.equal(commands[0][9],3);
  assert.equal(commands[1][0],'ZREM'); assert.equal(commands[1][2],commands[0][7]);
 });
 
