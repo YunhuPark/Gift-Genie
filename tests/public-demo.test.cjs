@@ -6,7 +6,7 @@ const { load } = require('./load.cjs');
 const routePath = path.resolve(__dirname, '../app/api/recommend/route.ts');
 const guardPath = path.resolve(__dirname, '../lib/paid-ai.ts');
 const okBody = () => JSON.stringify([1, 2, 3].map(id => ({
-  id, name: 'n', reason: 'r', price: '1', cardMessage: 'c', emoji: 'a',
+  id, name: 'n', reason: 'r', price: '₩10,000', cardMessage: 'c', emoji: 'a',
 })));
 const provider = () => {
   const state = { calls: 0, models: [] };
@@ -62,7 +62,7 @@ test('public demo throttles one visitor to three requests a minute but not their
   assert.equal(state.calls, 4);
 });
 
-test('public demo keeps the shared global budget and charges one attempt per request', async () => {
+test('public demo keeps the shared global budget and reserves the full model chain per request', async () => {
   const commands = [];
   const { Provider } = provider();
   const env = {
@@ -77,7 +77,7 @@ test('public demo keeps the shared global budget and charges one attempt per req
   const reserve = commands[0];
   assert.equal(reserve[0], 'EVAL');
   assert.equal(reserve[2], 5); // day, minute, active, per-IP minute, per-IP day
-  assert.equal(reserve[10], 1); // charged attempts
+  assert.equal(reserve[10], 2); // charged attempts: worst-case model chain (MODELS.length = 2)
   assert.equal(reserve[11], 100); // shared daily cap
   assert.equal(reserve[12], 3); // per-IP minute limit
   assert.equal(reserve[13], 20); // per-IP day limit

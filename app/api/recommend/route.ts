@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
   // Validation
   if (typeof target !== 'string' || !target.trim() || target.length > 200 ||
       typeof situation !== 'string' || !situation.trim() || situation.length > 1000 ||
-      typeof budget !== 'number' || !Number.isFinite(budget) || budget < 1 || budget > 100000000) {
+      typeof budget !== 'number' || !Number.isSafeInteger(budget) || budget < 1 || budget > 100000000) {
     return NextResponse.json(
       { error: "Missing required fields: target, situation, budget" },
       { status: 400 }
@@ -147,8 +147,8 @@ export async function POST(request: NextRequest) {
 
 JSON만 출력하세요:`;
 
-    // One paid attempt is reserved per user request, regardless of the model chain length.
-    const release = await acquirePaidAi(request, 1);
+    // Reserve the maximum number of provider attempts before calling the chain.
+    const release = await acquirePaidAi(request, MODELS.length);
     let text: string;
     try { text = await tryGenerateWithModels(prompt); } finally { await release(); }
 
@@ -165,15 +165,17 @@ JSON만 출력하세요:`;
         throw new Error("Invalid recommendations format");
       }
 
-      // Ensure all required fields exist
-      recommendations.forEach((rec, index) => {
-        if (!rec.name || !rec.reason || !rec.price || !rec.cardMessage || !rec.emoji) {
-          throw new Error(`Missing fields in recommendation ${index + 1}`);
+      recommendations = recommendations.map((rec, index) => {
+        if (!rec || ![rec.name, rec.reason, rec.price, rec.cardMessage, rec.emoji].every(v => typeof v === 'string' && v.trim())) {
+          throw new Error("Invalid recommendation fields");
         }
-        rec.id = index + 1;
+        if (!/^₩(?:[1-9]\d{0,2}(?:,\d{3})*|[1-9]\d*)$/.test(rec.price)) throw new Error("Invalid price");
+        const amount = Number(rec.price.slice(1).replace(/,/g, ''));
+        if (!Number.isSafeInteger(amount) || amount < 1 || amount > budget) throw new Error("Price outside budget");
+        return { id: index + 1, name: rec.name, reason: rec.reason, price: rec.price, cardMessage: rec.cardMessage, emoji: rec.emoji };
       });
     } catch (parseError) {
-      console.error("Failed to parse AI response:", text);
+      console.error("Failed to parse AI response");
       recommendations = generateFallbackRecommendations(target, situation, budget);
       return NextResponse.json({
         recommendations,
@@ -215,9 +217,9 @@ function generateFallbackRecommendations(
   situation: string,
   budget: number
 ): GiftRecommendation[] {
-  const price1 = Math.round((budget * 0.6) / 1000) * 1000;
-  const price2 = Math.round((budget * 0.8) / 1000) * 1000;
-  const price3 = Math.round((budget * 0.9) / 1000) * 1000;
+  const price1 = Math.max(1, Math.min(budget, Math.round((budget * 0.6) / 1000) * 1000));
+  const price2 = Math.max(1, Math.min(budget, Math.round((budget * 0.8) / 1000) * 1000));
+  const price3 = Math.max(1, Math.min(budget, Math.round((budget * 0.9) / 1000) * 1000));
 
   return [
     {
